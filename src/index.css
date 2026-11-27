@@ -1,0 +1,314 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --tl-bg: #F8FAFC;
+    --tl-surface: #FFFFFF;
+    --tl-surface-muted: #F1F5F9;
+    --tl-ink: #0F172A;
+    --tl-muted: #64748B;
+    --tl-border: #E2E8F0;
+    --tl-accent: #4F46E5;
+    --tl-scrollbar-track: #F1F5F9;
+    --tl-scrollbar-thumb: #CBD5E1;
+    --tl-safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+    --tl-safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+    --tl-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+    --tl-safe-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+    color-scheme: light;
+    accent-color: #4F46E5;
+    scrollbar-color: var(--tl-scrollbar-thumb) var(--tl-scrollbar-track);
+  }
+
+  :root.dark {
+    --tl-bg: #0B0F17;
+    --tl-surface: #131924;
+    --tl-surface-muted: #1A2232;
+    --tl-ink: #F1F5F9;
+    --tl-muted: #94A3B8;
+    --tl-border: #1E293B;
+    --tl-accent: #6366F1;
+    --tl-scrollbar-track: #131924;
+    --tl-scrollbar-thumb: #334155;
+    color-scheme: dark;
+    accent-color: #6366F1;
+    scrollbar-color: var(--tl-scrollbar-thumb) var(--tl-scrollbar-track);
+  }
+
+  html {
+    scroll-padding-top: calc(4.5rem + var(--tl-safe-top));
+    scroll-padding-bottom: calc(6rem + var(--tl-safe-bottom));
+  }
+
+  html,
+  body {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+    background-color: var(--tl-bg);
+    color: var(--tl-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-safe {
+  padding-top: var(--tl-safe-top);
+}
+
+.pb-safe {
+  padding-bottom: calc(0.5rem + var(--tl-safe-bottom));
+}
+
+/* Native <dialog> modal scroll containment & backdrop styling */
+@layer components {
+  dialog.tl-dialog {
+    margin: auto;
+    padding: calc(0.75rem + var(--tl-safe-top)) calc(0.75rem + var(--tl-safe-right)) calc(0.75rem + var(--tl-safe-bottom)) calc(0.75rem + var(--tl-safe-left));
+    border: none;
+    background: transparent;
+    color: inherit;
+    max-width: 100vw;
+    max-height: 100dvh;
+  }
+
+  dialog.tl-dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog.tl-dialog::backdrop {
+    background-color: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  dialog.tl-sheet {
+    margin: auto 0 0 0;
+    width: 100%;
+    max-width: 100vw;
+    max-height: calc(100dvh - 1rem - var(--tl-safe-top));
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+  }
+
+  @media (min-width: 768px) {
+    dialog.tl-sheet {
+      margin: auto;
+      max-width: 44rem;
+      max-height: 90dvh;
+    }
+  }
+
+  .tl-dialog-body {
+    padding-bottom: calc(1rem + var(--tl-safe-bottom));
+    scroll-padding-bottom: calc(2.5rem + var(--tl-safe-bottom));
+  }
+
+  @media (min-width: 768px) {
+    .tl-dialog-body {
+      padding-bottom: 0;
+    }
+  }
+
+  dialog.tl-sheet:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog.tl-sheet::backdrop {
+    background-color: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  /* Responsive accessible data table (MWG responsive-table) */
+  .tl-table-wrapper {
+    overflow: auto;
+    max-inline-size: 100%;
+    max-block-size: min(460px, 58vh);
+    container-type: inline-size;
+  }
+
+  .tl-table-wrapper table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+  }
+
+  .tl-table-wrapper thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+
+  .tl-table-wrapper tbody th {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--tl-surface);
+  }
+
+  @container (width < 600px) {
+    .tl-table-wrapper table,
+    .tl-table-wrapper thead,
+    .tl-table-wrapper tbody,
+    .tl-table-wrapper tr,
+    .tl-table-wrapper th,
+    .tl-table-wrapper td {
+      display: block;
+    }
+
+    .tl-table-wrapper thead {
+      display: none;
+    }
+
+    .tl-table-wrapper tbody tr {
+      margin-block-end: 0.75rem;
+      border: 1px solid var(--tl-border);
+      border-radius: 0.875rem;
+      overflow: hidden;
+      background: var(--tl-surface);
+    }
+
+    .tl-table-wrapper tbody th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--tl-surface-muted);
+      border-bottom: 1px solid var(--tl-border);
+    }
+
+    .tl-table-wrapper td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-top: 1px solid var(--tl-border);
+    }
+
+    .tl-table-wrapper td:nth-child(2)::before {
+      content: var(--label-2) ": ";
+      font-weight: 600;
+      color: var(--tl-muted);
+      font-size: 0.75rem;
+    }
+    .tl-table-wrapper td:nth-child(3)::before {
+      content: var(--label-3) ": ";
+      font-weight: 600;
+      color: var(--tl-muted);
+      font-size: 0.75rem;
+    }
+    .tl-table-wrapper td:nth-child(4)::before {
+      content: var(--label-4) ": ";
+      font-weight: 600;
+      color: var(--tl-muted);
+      font-size: 0.75rem;
+    }
+    .tl-table-wrapper td:nth-child(5)::before {
+      content: var(--label-5) ": ";
+      font-weight: 600;
+      color: var(--tl-muted);
+      font-size: 0.75rem;
+    }
+    .tl-table-wrapper td:nth-child(6)::before {
+      content: var(--label-6) ": ";
+      font-weight: 600;
+      color: var(--tl-muted);
+      font-size: 0.75rem;
+    }
+  }
+
+  /* Accessible single-row horizontal scrollable tabs with non-color selected indicator (MWG tabs) */
+  .tl-tablist {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: inline proximity;
+    scrollbar-width: none;
+  }
+  .tl-tablist::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tl-tablist [role="tab"] {
+    position: relative;
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .tl-tablist [role="tab"][aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0.625rem 0.125rem;
+    border-block-end: 3px solid currentColor;
+    border-radius: 9999px;
+  }
+
+  /* Post-interaction form validation feedback (MWG validate-input-after-interaction) */
+  .tl-field-error {
+    display: none;
+    color: #dc2626;
+    font-size: 0.75rem;
+    margin-top: 0.25rem;
+  }
+
+  :is(input, select, textarea):user-invalid {
+    border-color: #dc2626 !important;
+  }
+
+  :is(input, select, textarea):user-invalid + .tl-field-error {
+    display: block;
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--tl-scrollbar-thumb);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--tl-scrollbar-track);
+  }
+}
+
+/* Print layout for A4 Printable Scholarship Receipt Sheet */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-receipt-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "appId": "app.tabiledger.finance",
+  "productName": "TabiLedger",
+  "directories": {
+    "output": "dist-electron",
+    "buildResources": "build"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "build/icon.ico",
+    "package.json"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "build/icon.ico",
+    "artifactName": "TabiLedger-Windows.exe",
+    "signAndEditExecutable": false
+  }
+}
