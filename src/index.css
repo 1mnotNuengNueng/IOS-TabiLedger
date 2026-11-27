@@ -112,8 +112,24 @@
   }
 
   .tl-dialog-body {
-    padding-bottom: calc(1rem + var(--tl-safe-bottom));
+    padding-bottom: calc(1.25rem + var(--tl-safe-bottom));
     scroll-padding-bottom: calc(2.5rem + var(--tl-safe-bottom));
+  }
+
+  .tl-dialog-body-with-footer {
+    padding-bottom: 0;
+    scroll-padding-bottom: 1.5rem;
+  }
+
+  .tl-toast-popover {
+    margin: 0;
+    border: none;
+    background: transparent;
+    padding: 0;
+    overflow: visible;
+    inset: auto;
+    width: auto;
+    height: auto;
   }
 
   @media (min-width: 768px) {

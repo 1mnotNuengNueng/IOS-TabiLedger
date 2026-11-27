@@ -44,7 +44,7 @@ export const MobileBottomNav: React.FC = () => {
     <nav
       className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/90 bg-white/95 backdrop-blur-md lg:hidden dark:border-slate-800 dark:bg-[#131924]/95"
       style={{
-        paddingBottom: 'calc(0.5rem + var(--tl-safe-bottom))',
+        paddingBottom: 'max(0.625rem, calc(0.5rem + var(--tl-safe-bottom)))',
         paddingLeft: 'calc(0.5rem + var(--tl-safe-left))',
         paddingRight: 'calc(0.5rem + var(--tl-safe-right))',
       }}

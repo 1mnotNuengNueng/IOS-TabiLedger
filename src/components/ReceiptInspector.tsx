@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Edit3,
   ImagePlus,
+  Loader2,
   RotateCw,
   Sparkles,
   Trash2,
@@ -109,30 +110,52 @@ export const ReceiptInspector: React.FC<ReceiptInspectorProps> = ({
   const linkedTrip = trips.find((tr) => tr.id === transaction.tripId);
 
   const handleAttachPhoto = async (mode: 'camera' | 'gallery') => {
-    const captured = await captureReceiptPhoto(mode);
-    if (!captured) return;
-    const now = new Date().toISOString();
-    const attachment: ReceiptAttachment = {
-      id: createId('rc'),
-      transactionId: transaction.id,
-      fileName: captured.fileName,
-      mimeType: captured.mimeType,
-      dataUrl: captured.dataUrl,
-      thumbnailUrl: captured.thumbnailUrl,
-      sizeBytes: captured.sizeBytes,
-      capturedAt: now,
-      updatedAt: now,
-      syncStatus: 'pending',
-    };
-    await saveTransactionWithReceipts(transaction, [attachment]);
-    setPhotoIdx(txReceipts.length);
-    notify(settings.language === 'th' ? 'เพิ่มรูปสลิปแล้ว' : 'Receipt photo attached', 'success');
+    try {
+      const captured = await captureReceiptPhoto(mode);
+      if (!captured) return;
+      const now = new Date().toISOString();
+      const attachment: ReceiptAttachment = {
+        id: createId('rc'),
+        transactionId: transaction.id,
+        fileName: captured.fileName,
+        mimeType: captured.mimeType,
+        dataUrl: captured.dataUrl,
+        thumbnailUrl: captured.thumbnailUrl,
+        sizeBytes: captured.sizeBytes,
+        capturedAt: now,
+        updatedAt: now,
+        syncStatus: 'pending',
+      };
+      await saveTransactionWithReceipts(transaction, [attachment]);
+      setPhotoIdx(txReceipts.length);
+      notify(settings.language === 'th' ? 'เพิ่มรูปสลิปแล้ว' : 'Receipt photo attached', 'success');
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : settings.language === 'th'
+            ? 'เพิ่มรูปสลิปไม่สำเร็จ'
+            : 'Failed to attach photo',
+        'error',
+      );
+    }
   };
 
   const handleRemovePhoto = async (receiptId: string) => {
-    await saveTransactionWithReceipts(transaction, [], [receiptId]);
-    setPhotoIdx(0);
-    notify(settings.language === 'th' ? 'ลบรูปสลิปแล้ว' : 'Photo removed', 'info');
+    try {
+      await saveTransactionWithReceipts(transaction, [], [receiptId]);
+      setPhotoIdx(0);
+      notify(settings.language === 'th' ? 'ลบรูปสลิปแล้ว' : 'Photo removed', 'info');
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : settings.language === 'th'
+            ? 'ลบรูปสลิปไม่สำเร็จ'
+            : 'Failed to remove photo',
+        'error',
+      );
+    }
   };
 
   const handleAiScanPhoto = async () => {
@@ -179,6 +202,7 @@ export const ReceiptInspector: React.FC<ReceiptInspectorProps> = ({
 
   const handleSaveAudit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     try {
       const parsedTags = tagsText
@@ -207,24 +231,52 @@ export const ReceiptInspector: React.FC<ReceiptInspectorProps> = ({
         settings.language === 'th' ? 'บันทึกการตรวจใบเสร็จแล้ว' : 'Audit details saved',
         'success',
       );
+      onCloseMobile?.();
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : settings.language === 'th'
+            ? 'บันทึกไม่สำเร็จ กรุณาลองใหม่'
+            : 'Failed to save audit details',
+        'error',
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteTx = async () => {
+    if (saving) return;
     if (!confirmDelete) {
       setConfirmDelete(true);
       return;
     }
-    await deleteTransactionCascade(transaction.id);
-    setConfirmDelete(false);
-    notify(settings.language === 'th' ? 'ลบรายการแล้ว' : 'Deleted', 'info');
-    onCloseMobile?.();
+    try {
+      await deleteTransactionCascade(transaction.id);
+      setConfirmDelete(false);
+      notify(settings.language === 'th' ? 'ลบรายการแล้ว' : 'Deleted', 'info');
+      onCloseMobile?.();
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : settings.language === 'th'
+            ? 'ลบรายการไม่สำเร็จ'
+            : 'Failed to delete transaction',
+        'error',
+      );
+    }
   };
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-800 dark:bg-[#131924]">
+    <div
+      className={
+        onCloseMobile
+          ? 'flex flex-col bg-white dark:bg-[#131924]'
+          : 'flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-800 dark:bg-[#131924]'
+      }
+    >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-3 dark:border-slate-800">
         <div className="min-w-0">
@@ -245,21 +297,15 @@ export const ReceiptInspector: React.FC<ReceiptInspectorProps> = ({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => openQuickAdd({ editingTransactionId: transaction.id })}
+            onClick={() => {
+              onCloseMobile?.();
+              openQuickAdd({ editingTransactionId: transaction.id });
+            }}
             className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <Edit3 className="h-3.5 w-3.5" />
             <span>{t.actions.edit}</span>
           </button>
-          {onCloseMobile && (
-            <button
-              type="button"
-              onClick={onCloseMobile}
-              className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
-              {t.actions.close}
-            </button>
-          )}
         </div>
       </div>
 
@@ -391,7 +437,7 @@ export const ReceiptInspector: React.FC<ReceiptInspectorProps> = ({
       </div>
 
       {/* Audit Metadata Editor */}
-      <form onSubmit={(e) => void handleSaveAudit(e)} className="space-y-3 p-4">
+      <form noValidate onSubmit={(e) => void handleSaveAudit(e)} className="space-y-3 p-4">
         <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
           {t.receipts.receiptDetails}
         </div>
@@ -533,8 +579,9 @@ export const ReceiptInspector: React.FC<ReceiptInspectorProps> = ({
         <div className="flex items-center gap-2 pb-3 pt-1">
           <button
             type="button"
+            disabled={saving}
             onClick={() => void handleDeleteTx()}
-            className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3.5 py-2 text-xs font-semibold transition disabled:opacity-60 ${
               confirmDelete
                 ? 'bg-rose-600 text-white hover:bg-rose-700'
                 : 'border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/15'
@@ -546,10 +593,20 @@ export const ReceiptInspector: React.FC<ReceiptInspectorProps> = ({
           <button
             type="submit"
             disabled={saving}
-            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
           >
-            <Check className="h-3.5 w-3.5" />
-            <span>{t.actions.save}</span>
+            {saving ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Check className="h-3.5 w-3.5" />
+            )}
+            <span>
+              {saving
+                ? settings.language === 'th'
+                  ? 'กำลังบันทึก...'
+                  : 'Saving...'
+                : t.actions.save}
+            </span>
           </button>
         </div>
       </form>

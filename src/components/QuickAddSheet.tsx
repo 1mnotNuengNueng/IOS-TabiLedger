@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Camera,
   Check,
   ImagePlus,
+  Loader2,
   Plane,
   Receipt,
   Repeat,
@@ -94,7 +95,11 @@ export const QuickAddSheet: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const formId = useId();
   const dateInputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
+  const lastPrefillRef = useRef<typeof quickAddPrefill>(null);
+  const hydratedTargetRef = useRef<string | null>(null);
 
   const recentMerchants = useMemo(() => {
     const seen = new Set<string>();
@@ -113,9 +118,28 @@ export const QuickAddSheet: React.FC = () => {
     return list;
   }, [transactions]);
 
-  // Hydrate form whenever opened
+  // Hydrate form once per open session / prefill change (not on background live-query refreshes)
   useEffect(() => {
-    if (!quickAddOpen) return;
+    if (!quickAddOpen) {
+      wasOpenRef.current = false;
+      lastPrefillRef.current = null;
+      hydratedTargetRef.current = null;
+      return;
+    }
+
+    const targetId = editingTx?.id ?? '__new__';
+    const prefillChanged = lastPrefillRef.current !== quickAddPrefill;
+    if (
+      wasOpenRef.current &&
+      !prefillChanged &&
+      hydratedTargetRef.current === targetId
+    ) {
+      return;
+    }
+
+    wasOpenRef.current = true;
+    lastPrefillRef.current = quickAddPrefill;
+    hydratedTargetRef.current = targetId;
     setConfirmDelete(false);
 
     const today = getLocalIsoDate(0);
@@ -390,6 +414,7 @@ export const QuickAddSheet: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     if (numericAmount <= 0) {
       notify(
         settings.language === 'th' ? 'กรุณาระบุจำนวนเงินมากกว่า 0' : 'Enter an amount greater than 0',
@@ -542,21 +567,41 @@ export const QuickAddSheet: React.FC = () => {
         'success',
       );
       closeQuickAdd();
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : settings.language === 'th'
+            ? 'บันทึกไม่สำเร็จ กรุณาลองใหม่'
+            : 'Save failed, please try again',
+        'error',
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!editingTx) return;
+    if (!editingTx || saving) return;
     if (!confirmDelete) {
       setConfirmDelete(true);
       return;
     }
-    await deleteTransactionCascade(editingTx.id);
-    setConfirmDelete(false);
-    notify(settings.language === 'th' ? 'ลบรายการแล้ว' : 'Transaction deleted', 'info');
-    closeQuickAdd();
+    try {
+      await deleteTransactionCascade(editingTx.id);
+      setConfirmDelete(false);
+      notify(settings.language === 'th' ? 'ลบรายการแล้ว' : 'Transaction deleted', 'info');
+      closeQuickAdd();
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : settings.language === 'th'
+            ? 'ลบรายการไม่สำเร็จ'
+            : 'Failed to delete transaction',
+        'error',
+      );
+    }
   };
 
   const equivalentPreview =
@@ -566,6 +611,59 @@ export const QuickAddSheet: React.FC = () => {
 
   const todayStr = getLocalIsoDate(0);
   const yesterdayStr = getLocalIsoDate(-1);
+
+  const footerActions = (
+    <div className="flex items-center gap-2">
+      {editingTx && (
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void handleDelete()}
+          className={`flex min-h-[46px] items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition disabled:opacity-60 ${
+            confirmDelete
+              ? 'bg-rose-600 text-white hover:bg-rose-700'
+              : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300'
+          }`}
+        >
+          <Trash2 className="h-4 w-4" />
+          <span>{confirmDelete ? t.security.confirmDeleteTx : t.actions.delete}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        disabled={saving}
+        onClick={closeQuickAdd}
+        className="min-h-[46px] flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+      >
+        {t.actions.cancel}
+      </button>
+      <button
+        type="submit"
+        form={formId}
+        disabled={saving}
+        className={`flex min-h-[46px] flex-[2] items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-white shadow-sm transition disabled:opacity-60 ${
+          entryMode === 'draft' && !editingTx
+            ? 'bg-amber-600 hover:bg-amber-700'
+            : 'bg-indigo-600 hover:bg-indigo-700'
+        }`}
+      >
+        {saving ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <Check className="h-4 w-4" />
+        )}
+        <span>
+          {saving
+            ? settings.language === 'th'
+              ? 'กำลังบันทึก...'
+              : 'Saving...'
+            : entryMode === 'draft' && !editingTx
+              ? t.quickAdd.saveDraftBtn
+              : t.actions.save}
+        </span>
+      </button>
+    </div>
+  );
 
   return (
     <AppDialog
@@ -579,8 +677,14 @@ export const QuickAddSheet: React.FC = () => {
       }
       variant="sheet"
       dismissOnBackdrop={false}
+      footer={footerActions}
     >
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3 p-4 sm:p-5">
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(e) => void handleSubmit(e)}
+        className="space-y-3 p-4 sm:p-5"
+      >
         {/* 1-Tap Everyday Presets Bar */}
         {!editingTx && (
           <div>
@@ -1293,48 +1397,6 @@ export const QuickAddSheet: React.FC = () => {
             placeholder={t.quickAdd.notePlaceholder}
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
-        </div>
-
-        {/* Footer Submit */}
-        <div
-          className="sticky bottom-0 z-10 -mx-4 mt-2 flex items-center gap-2 border-t border-slate-200/80 bg-white/95 px-4 pt-3 backdrop-blur-xs sm:-mx-5 sm:px-5 dark:border-slate-800 dark:bg-[#131924]/95"
-          style={{ paddingBottom: 'calc(0.875rem + var(--tl-safe-bottom))' }}
-        >
-          {editingTx && (
-            <button
-              type="button"
-              onClick={() => void handleDelete()}
-              className={`flex min-h-[46px] items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${
-                confirmDelete
-                  ? 'bg-rose-600 text-white hover:bg-rose-700'
-                  : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300'
-              }`}
-            >
-              <Trash2 className="h-4 w-4" />
-              <span>{confirmDelete ? t.security.confirmDeleteTx : t.actions.delete}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={closeQuickAdd}
-            className="min-h-[46px] flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            {t.actions.cancel}
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className={`flex min-h-[46px] flex-[2] items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-white shadow-sm transition disabled:opacity-60 ${
-              entryMode === 'draft' && !editingTx
-                ? 'bg-amber-600 hover:bg-amber-700'
-                : 'bg-indigo-600 hover:bg-indigo-700'
-            }`}
-          >
-            <Check className="h-4 w-4" />
-            <span>
-              {entryMode === 'draft' && !editingTx ? t.quickAdd.saveDraftBtn : t.actions.save}
-            </span>
-          </button>
         </div>
       </form>
     </AppDialog>

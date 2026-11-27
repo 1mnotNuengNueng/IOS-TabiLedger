@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   ArrowRightCircle,
   Check,
@@ -41,6 +41,7 @@ export const TripScenarioPlanner: React.FC<TripScenarioPlannerProps> = ({ trip }
   const { t, settings, categories, transactions, plannedItems, openQuickAdd, notify } =
     useApp();
 
+  const planFormId = useId();
   const defaultFx = trip.defaultFxRate > 0 ? trip.defaultFxRate : 0.23;
 
   const [activeMode, setActiveMode] = useState<ScenarioMode>('base');
@@ -190,6 +191,10 @@ export const TripScenarioPlanner: React.FC<TripScenarioPlannerProps> = ({ trip }
 
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formTitle.trim().length < 2) {
+      notify(t.planner.fieldTitle, 'warning');
+      return;
+    }
     const baseUnit = Math.max(0, Number.parseFloat(formBaseStr) || 0);
     const bestRaw = formBestStr.trim() === '' ? baseUnit : Number.parseFloat(formBestStr) || 0;
     const worstRaw = formWorstStr.trim() === '' ? baseUnit : Number.parseFloat(formWorstStr) || 0;
@@ -864,8 +869,32 @@ export const TripScenarioPlanner: React.FC<TripScenarioPlannerProps> = ({ trip }
         title={editingItem ? t.planner.editItemTitle : t.planner.newItemTitle}
         variant="sheet"
         dismissOnBackdrop={false}
+        footer={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="min-h-[46px] flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              {t.actions.cancel}
+            </button>
+            <button
+              type="submit"
+              form={planFormId}
+              className="flex min-h-[46px] flex-[2] items-center justify-center gap-1.5 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              <Check className="h-4 w-4" />
+              <span>{t.actions.save}</span>
+            </button>
+          </div>
+        }
       >
-        <form onSubmit={(e) => void handleSaveItem(e)} className="space-y-3 p-4 sm:p-5">
+        <form
+          id={planFormId}
+          noValidate
+          onSubmit={(e) => void handleSaveItem(e)}
+          className="space-y-3 p-4 sm:p-5"
+        >
           <div>
             <label htmlFor="plan-title" className="mb-1 block text-xs font-semibold">
               {t.planner.fieldTitle}
@@ -1137,26 +1166,6 @@ export const TripScenarioPlanner: React.FC<TripScenarioPlannerProps> = ({ trip }
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
               />
             </div>
-          </div>
-
-          <div
-            className="sticky bottom-0 z-10 -mx-4 mt-2 flex items-center gap-2 border-t border-slate-200/80 bg-white/95 px-4 pt-3 backdrop-blur-xs sm:-mx-5 sm:px-5 dark:border-slate-800 dark:bg-[#131924]/95"
-            style={{ paddingBottom: 'calc(0.875rem + var(--tl-safe-bottom))' }}
-          >
-            <button
-              type="button"
-              onClick={() => setModalOpen(false)}
-              className="min-h-[46px] flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
-              {t.actions.cancel}
-            </button>
-            <button
-              type="submit"
-              className="flex min-h-[46px] flex-[2] items-center justify-center gap-1.5 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-            >
-              <Check className="h-4 w-4" />
-              <span>{t.actions.save}</span>
-            </button>
           </div>
         </form>
       </AppDialog>

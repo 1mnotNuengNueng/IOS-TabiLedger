@@ -1116,7 +1116,7 @@ export const SettingsPage: React.FC = () => {
         title={t.security.decryptPromptTitle}
         maxWidthClass="max-w-md"
       >
-        <form onSubmit={(e) => void handleDecryptImport(e)} className="space-y-3">
+        <form onSubmit={(e) => void handleDecryptImport(e)} className="space-y-3 p-5">
           <input
             type="password"
             value={decryptPass}

@@ -3,6 +3,7 @@ import {
   Camera,
   Check,
   ImagePlus,
+  Loader2,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -224,6 +225,7 @@ export const BatchReceiptModal: React.FC<BatchReceiptModalProps> = ({
   );
 
   const handleSaveAll = async () => {
+    if (saving) return;
     if (validItems.length === 0) {
       notify(t.batchModal.invalidAlert, 'warning');
       return;
@@ -291,10 +293,70 @@ export const BatchReceiptModal: React.FC<BatchReceiptModalProps> = ({
 
       notify(`${t.batchModal.savedToast} (${txsToPut.length} ${t.common.items})`, 'success');
       onClose();
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : settings.language === 'th'
+            ? 'บันทึกไม่สำเร็จ กรุณาลองใหม่'
+            : 'Failed to save receipts',
+        'error',
+      );
     } finally {
       setSaving(false);
     }
   };
+
+  const modalFooter = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="tabular-nums text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+        {voucherPreview.length > 0
+          ? `Voucher: ${voucherPreview[0]}${
+              voucherPreview.length > 1
+                ? ` → ${voucherPreview[voucherPreview.length - 1]}`
+                : ''
+            } (${formatCurrency(
+              validItems.reduce(
+                (sum, row) =>
+                  sum + toThb(Number.parseFloat(row.amountStr) || 0, row.currency, fxRate),
+                0,
+              ),
+              'THB',
+            )})`
+          : `${items.length} ${t.common.items}`}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={onClose}
+          className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+        >
+          {t.actions.cancel}
+        </button>
+        <button
+          type="button"
+          disabled={saving || validItems.length === 0}
+          onClick={() => void handleSaveAll()}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+        >
+          {saving ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Check className="h-3.5 w-3.5" />
+          )}
+          <span>
+            {saving
+              ? settings.language === 'th'
+                ? 'กำลังบันทึก...'
+                : 'Saving...'
+              : `${t.batchModal.saveAll} (${validItems.length})`}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <AppDialog
@@ -304,6 +366,7 @@ export const BatchReceiptModal: React.FC<BatchReceiptModalProps> = ({
       subtitle={t.batchModal.subtitle}
       variant="sheet"
       dismissOnBackdrop={false}
+      footer={modalFooter}
     >
       <div className="space-y-4 p-4 sm:p-5">
         {/* Top Upload & Target Selectors */}
@@ -517,50 +580,6 @@ export const BatchReceiptModal: React.FC<BatchReceiptModalProps> = ({
             ))}
           </div>
         )}
-
-        {/* Footer */}
-        <div
-          className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-white/95 px-4 pt-3 backdrop-blur-xs sm:-mx-5 sm:px-5 dark:border-slate-800 dark:bg-[#131924]/95"
-          style={{ paddingBottom: 'calc(0.875rem + var(--tl-safe-bottom))' }}
-        >
-          <div className="tabular-nums text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            {voucherPreview.length > 0
-              ? `Voucher: ${voucherPreview[0]}${
-                  voucherPreview.length > 1
-                    ? ` → ${voucherPreview[voucherPreview.length - 1]}`
-                    : ''
-                } (${formatCurrency(
-                  validItems.reduce(
-                    (sum, row) =>
-                      sum + toThb(Number.parseFloat(row.amountStr) || 0, row.currency, fxRate),
-                    0,
-                  ),
-                  'THB',
-                )})`
-              : `${items.length} ${t.common.items}`}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
-              {t.actions.cancel}
-            </button>
-            <button
-              type="button"
-              disabled={saving || validItems.length === 0}
-              onClick={() => void handleSaveAll()}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
-            >
-              <Check className="h-3.5 w-3.5" />
-              <span>
-                {t.batchModal.saveAll} ({validItems.length})
-              </span>
-            </button>
-          </div>
-        </div>
       </div>
     </AppDialog>
   );

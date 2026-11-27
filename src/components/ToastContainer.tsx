@@ -1,14 +1,42 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 
 export const ToastContainer: React.FC = () => {
   const { toasts, dismissToast } = useApp();
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !('showPopover' in el)) return;
+
+    if (toasts.length > 0) {
+      try {
+        if (el.matches(':popover-open')) {
+          el.hidePopover();
+        }
+        el.showPopover();
+      } catch {
+        // Fallback to standard fixed positioning if popover promotion is rejected
+      }
+    } else {
+      try {
+        if (el.matches(':popover-open')) {
+          el.hidePopover();
+        }
+      } catch {
+        // Ignore
+      }
+    }
+  }, [toasts]);
+
   if (toasts.length === 0) return null;
 
   return (
     <div
-      className="no-print fixed right-4 z-50 flex max-w-sm flex-col gap-2"
+      ref={containerRef}
+      {...({ popover: 'manual' } as Record<string, string>)}
+      className="tl-toast-popover no-print fixed left-4 right-4 z-[9999] flex max-w-sm flex-col gap-2 sm:left-auto"
       style={{ top: 'calc(4rem + var(--tl-safe-top))' }}
     >
       {toasts.map((toast) => {

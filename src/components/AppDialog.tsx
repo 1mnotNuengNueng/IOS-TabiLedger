@@ -9,6 +9,7 @@ interface AppDialogProps {
   variant?: 'modal' | 'sheet';
   dismissOnBackdrop?: boolean;
   maxWidthClass?: string;
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -24,6 +25,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   variant = 'modal',
   dismissOnBackdrop,
   maxWidthClass = 'max-w-xl',
+  footer,
   children,
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -155,7 +157,23 @@ export const AppDialog: React.FC<AppDialogProps> = ({
             <X className="h-4 w-4" />
           </button>
         </header>
-        <div className="tl-dialog-body flex-1 overflow-y-auto">{children}</div>
+        <div
+          className={
+            footer
+              ? 'tl-dialog-body-with-footer min-h-0 flex-1 overflow-y-auto'
+              : 'tl-dialog-body min-h-0 flex-1 overflow-y-auto'
+          }
+        >
+          {children}
+        </div>
+        {footer && (
+          <footer
+            className="tl-dialog-footer shrink-0 border-t border-slate-200/80 bg-white px-4 pt-3 sm:px-5 dark:border-slate-800 dark:bg-[#131924]"
+            style={{ paddingBottom: 'calc(0.875rem + var(--tl-safe-bottom))' }}
+          >
+            {footer}
+          </footer>
+        )}
       </div>
     </dialog>
   );
