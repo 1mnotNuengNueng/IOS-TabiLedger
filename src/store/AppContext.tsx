@@ -160,6 +160,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         settings.theme === 'dark' || (settings.theme === 'system' && mq.matches);
       document.documentElement.classList.toggle('dark', isDark);
       document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.content = isDark ? '#131924' : '#FFFFFF';
+      }
       if (Capacitor.isNativePlatform()) {
         const capPlugins = (Capacitor as unknown as {
           Plugins?: Record<string, { setStyle?: (opts: { style: string }) => Promise<void> }>;

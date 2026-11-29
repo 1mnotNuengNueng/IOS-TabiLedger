@@ -1,7 +1,5 @@
-import { Capacitor } from '@capacitor/core';
-import { Directory, Filesystem } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
 import { db, updateSettingsPatch } from '../db/database';
+import { deliverTextFile } from './fileDelivery';
 import {
   decryptBackupText,
   encryptBackupText,
@@ -29,46 +27,6 @@ export interface TabiLedgerBackupPayload {
   receipts: ReceiptAttachment[];
   plannedItems?: PlannedExpenseItem[];
   settings?: AppSettings;
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
-}
-
-async function deliverTextFile(
-  fileName: string,
-  content: string,
-  mimeType: string,
-): Promise<void> {
-  if (Capacitor.isNativePlatform()) {
-    const bytes = new TextEncoder().encode(content);
-    const saved = await Filesystem.writeFile({
-      path: fileName,
-      data: bytesToBase64(bytes),
-      directory: Directory.Cache,
-    });
-    await Share.share({
-      title: fileName,
-      url: saved.uri,
-      dialogTitle: fileName,
-    });
-    return;
-  }
-
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 export async function buildBackupJsonString(): Promise<string> {

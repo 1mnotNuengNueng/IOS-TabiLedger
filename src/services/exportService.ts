@@ -1,8 +1,5 @@
 import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
-import { Capacitor } from '@capacitor/core';
-import { Directory, Filesystem } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
 import type {
   AppLanguage,
   Category,
@@ -12,6 +9,7 @@ import type {
   Wallet,
 } from '../types/models';
 import { getEffectivePhase } from './analyticsService';
+import { deliverBytesFile } from './fileDelivery';
 import { convertCurrency, roundMoney } from './fxService';
 
 export type ExportScope = 'all' | 'claimable_only' | 'pre_and_claimable';
@@ -88,16 +86,6 @@ function dataUrlToUint8Array(dataUrl: string): Uint8Array {
   }
   const decoded = decodeURIComponent(body);
   return new TextEncoder().encode(decoded);
-}
-
-function uint8ArrayToBase64(bytes: Uint8Array): string {
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    const slice = bytes.subarray(i, i + chunk);
-    binary += String.fromCharCode(...slice);
-  }
-  return btoa(binary);
 }
 
 function styleHeaderRow(row: ExcelJS.Row): void {
@@ -623,46 +611,13 @@ export async function buildScholarshipZipArchive(
   return { blob, fileCount, excelFileName, zipFileName };
 }
 
-async function deliverFile(
-  fileName: string,
-  bytes: Uint8Array,
-  mimeType: string,
-): Promise<void> {
-  if (Capacitor.isNativePlatform()) {
-    const base64 = uint8ArrayToBase64(bytes);
-    const saved = await Filesystem.writeFile({
-      path: fileName,
-      data: base64,
-      directory: Directory.Cache,
-    });
-    await Share.share({
-      title: fileName,
-      url: saved.uri,
-      dialogTitle: fileName,
-    });
-    return;
-  }
-
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  const blob = new Blob([copy.buffer], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
-
 export async function exportExcelFile(params: ExportDatasetParams): Promise<string> {
   const wb = await buildScholarshipWorkbook(params);
   const raw = await wb.xlsx.writeBuffer();
   const bytes = new Uint8Array(raw as ArrayBuffer);
   const prefix = params.trip?.prefixCode || 'TabiLedger';
   const fileName = `${prefix}_Report_${new Date().toISOString().slice(0, 10)}.xlsx`;
-  await deliverFile(
+  await deliverBytesFile(
     fileName,
     bytes,
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -675,6 +630,6 @@ export async function exportScholarshipZipBundle(
 ): Promise<{ fileName: string; fileCount: number }> {
   const { blob, fileCount, zipFileName } = await buildScholarshipZipArchive(params);
   const buffer = await blob.arrayBuffer();
-  await deliverFile(zipFileName, new Uint8Array(buffer), 'application/zip');
+  await deliverBytesFile(zipFileName, new Uint8Array(buffer), 'application/zip');
   return { fileName: zipFileName, fileCount };
 }

@@ -1,6 +1,4 @@
-import { Capacitor } from '@capacitor/core';
-import { Directory, Filesystem } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
+import { deliverTextFile } from './fileDelivery';
 import type {
   AppLanguage,
   Category,
@@ -266,33 +264,5 @@ export async function downloadOrShareIcsFile(
   fileName: string,
   icsContent: string,
 ): Promise<void> {
-  if (Capacitor.isNativePlatform()) {
-    const bytes = new TextEncoder().encode(icsContent);
-    let binary = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    }
-    const base64 = btoa(binary);
-    const saved = await Filesystem.writeFile({
-      path: fileName,
-      data: base64,
-      directory: Directory.Cache,
-    });
-    await Share.share({
-      title: fileName,
-      url: saved.uri,
-      dialogTitle: fileName,
-    });
-    return;
-  }
-
-  const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  await deliverTextFile(fileName, icsContent, 'text/calendar;charset=utf-8');
 }
